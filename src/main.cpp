@@ -1,0 +1,61 @@
+// 64x64 album cover display for the Adafruit Matrix Portal S3.
+#include <Arduino.h>
+#include <ESPmDNS.h>
+#include <WiFi.h>
+
+#include "api.h"
+#include "config.h"
+#include "panel.h"
+
+#if __has_include("secrets.h")
+#include "secrets.h"
+#else
+#error "Copy include/secrets.example.h to include/secrets.h and fill it in."
+#endif
+
+// Stops with a message on the serial console; the board stays reachable by USB.
+static void halt(const char *reason) {
+  while (true) {
+    Serial.println(reason);
+    delay(5000);
+  }
+}
+
+// Unique per board, e.g. matrix-cover-1a2b.local
+static String hostName() {
+  String mac = WiFi.macAddress();
+  mac.replace(":", "");
+  String suffix = mac.substring(mac.length() - 4);
+  suffix.toLowerCase();
+  return String(DEVICE_NAME) + "-" + suffix;
+}
+
+void setup() {
+  Serial.begin(115200);
+  delay(1500);  // give the USB console time to attach
+
+  if (!panelBegin()) halt("Matrix driver failed to start");
+#if SHOW_TEST_PATTERN
+  panelTestPattern();
+#endif
+
+  WiFi.mode(WIFI_STA);
+  WiFi.setAutoReconnect(true);
+  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+  while (WiFi.status() != WL_CONNECTED) {
+    Serial.println("Connecting to Wi-Fi...");
+    delay(1000);
+  }
+
+  if (!apiBegin()) halt("Not enough PSRAM for the image buffers");
+
+  String name = hostName();
+  if (MDNS.begin(name.c_str())) MDNS.addService("http", "tcp", 80);
+  Serial.printf("Ready: http://%s.local  (http://%s)\n", name.c_str(),
+                WiFi.localIP().toString().c_str());
+}
+
+void loop() {
+  apiLoop();
+  delay(2);
+}

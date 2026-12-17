@@ -1,0 +1,176 @@
+// Local HTTP API, compatible with the subset of the Tuneshine local API used by
+// scrobbling clients. It never erases device or Wi-Fi settings over HTTP.
+#include "api.h"
+
+#include <ArduinoJson.h>
+#include <WebServer.h>
+#include <WiFi.h>
+#include <webp/decode.h>
+
+#include "config.h"
+#include "panel.h"
+
+static WebServer server(80);
+
+static uint8_t *upload = nullptr;  // incoming file, in PSRAM
+static size_t uploadSize = 0;
+static bool uploadTooLarge = false;
+
+static uint8_t *shown = nullptr;  // last accepted file, served by /artwork
+static size_t shownSize = 0;
+
+static String metadata;  // JSON object of the current image, or empty
+
+static void sendStatus(int code, const char *message) {
+  JsonDocument doc;
+  if (code == 200) {
+    doc["status"] = "ok";
+  } else {
+    doc["message"] = message;
+  }
+  String body;
+  serializeJson(doc, body);
+  server.send(code, "application/json", body);
+}
+
+// Keeps the metadata only when it parses as a JSON object.
+static void storeMetadata(const String &raw) {
+  JsonDocument doc;
+  metadata = "";
+  if (!deserializeJson(doc, raw) && doc.is<JsonObject>()) {
+    serializeJson(doc, metadata);
+  }
+}
+
+static void handleUploadChunk() {
+  // The server may call this for non-multipart bodies too (e.g. a JSON POST),
+  // where there is no upload object to read.
+  if (!server.header("Content-Type").startsWith("multipart/")) return;
+  HTTPUpload &part = server.upload();
+  if (part.name != "image") return;
+  if (part.status == UPLOAD_FILE_START) {
+    uploadSize = 0;
+    uploadTooLarge = false;
+  } else if (part.status == UPLOAD_FILE_WRITE) {
+    if (uploadTooLarge || uploadSize + part.currentSize > MAX_IMAGE_BYTES) {
+      uploadTooLarge = true;
+      return;
+    }
+    memcpy(upload + uploadSize, part.buf, part.currentSize);
+    uploadSize += part.currentSize;
+  }
+}
+
+static void handlePostImage() {
+  const size_t size = uploadSize;
+  uploadSize = 0;  // never reuse a previous request's file
+  if (uploadTooLarge) {
+    uploadTooLarge = false;
+    sendStatus(413, "Image too large");
+    return;
+  }
+  if (size == 0) {
+    sendStatus(400, "Send a multipart 'image' field with a 64x64 WebP");
+    return;
+  }
+
+  WebPBitstreamFeatures info;
+  if (WebPGetFeatures(upload, size, &info) != VP8_STATUS_OK) {
+    sendStatus(400, "Invalid image format. Must be WebP.");
+    return;
+  }
+  if (info.width != kPanelSize || info.height != kPanelSize) {
+    sendStatus(400, "Image must be 64x64");
+    return;
+  }
+  if (info.has_animation) {
+    sendStatus(400, "Animated WebP is not supported yet");
+    return;
+  }
+
+  static uint8_t rgba[kPanelSize * kPanelSize * 4];
+  if (!WebPDecodeRGBAInto(upload, size, rgba, sizeof(rgba), kPanelSize * 4)) {
+    sendStatus(400, "Could not decode the image");
+    return;
+  }
+
+  panelShow(rgba);
+  memcpy(shown, upload, size);
+  shownSize = size;
+  storeMetadata(server.arg("metadata"));
+  sendStatus(200, "");
+}
+
+static void handleDeleteImage() {
+  panelClear();
+  shownSize = 0;
+  metadata = "";
+  sendStatus(200, "");
+}
+
+static void handleState() {
+  JsonDocument doc;
+  doc["name"] = DEVICE_NAME;
+  doc["firmwareVersion"] = FIRMWARE_VERSION;
+  doc["hardwareId"] = WiFi.macAddress();
+  doc["mode"] = "api";
+  doc["createdAt"] = "";
+  doc["wifi"]["status"] = "connected";
+  doc["config"]["brightness"]["base"] = DEFAULT_ACTIVE_BRIGHTNESS;
+  doc["config"]["brightness"]["active"] = panelBrightness();
+  doc["config"]["brightness"]["idle"] = panelBrightness();
+  doc["config"]["animation"] = "none";
+  doc["imageSource"] = shownSize ? "local" : "system";
+  if (metadata.length()) {
+    doc["localMetadata"] = serialized(metadata);
+  } else {
+    doc["localMetadata"] = nullptr;
+  }
+  doc["remoteMetadata"] = nullptr;
+  String body;
+  serializeJson(doc, body);
+  server.send(200, "application/json", body);
+}
+
+// Only "active" matters here: there is no idle image yet.
+static void handleBrightness() {
+  JsonDocument doc;
+  if (deserializeJson(doc, server.arg("plain")) || !doc["active"].is<int>()) {
+    sendStatus(400, "Send JSON with 'active' from 1 to 100");
+    return;
+  }
+  panelSetBrightness(doc["active"].as<int>());
+  sendStatus(200, "");
+}
+
+static void handleArtwork() {
+  if (!shownSize) {
+    sendStatus(404, "No artwork");
+    return;
+  }
+  server.send_P(200, "image/webp", reinterpret_cast<const char *>(shown),
+                shownSize);
+}
+
+bool apiBegin() {
+  upload = static_cast<uint8_t *>(ps_malloc(MAX_IMAGE_BYTES));
+  shown = static_cast<uint8_t *>(ps_malloc(MAX_IMAGE_BYTES));
+  if (!upload || !shown) return false;
+
+  static const char *kHeaders[] = {"Content-Type"};
+  server.collectHeaders(kHeaders, 1);
+
+  server.on("/health", HTTP_GET, [] {
+    server.send(200, "application/json", "{\"status\":\"alive\"}");
+  });
+  server.on("/state", HTTP_GET, handleState);
+  server.on("/image", HTTP_POST, handlePostImage, handleUploadChunk);
+  server.on("/image", HTTP_DELETE, handleDeleteImage);
+  server.on("/brightness", HTTP_POST, handleBrightness);
+  server.on("/artwork", HTTP_GET, handleArtwork);
+  server.onNotFound([] { sendStatus(404, "Not found"); });
+  server.begin();
+  return true;
+}
+
+void apiLoop() { server.handleClient(); }

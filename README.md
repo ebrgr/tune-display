@@ -1,0 +1,56 @@
+# matrix-cover-display
+
+Album covers on a 64x64 HUB75 LED panel driven by an Adafruit Matrix Portal S3.
+The HTTP API follows a subset of the Tuneshine local API, so clients written for
+it can send covers here. This project is not affiliated with Tuneshine.
+
+**Status:** not compiled yet and never run on hardware.
+
+## Hardware
+
+- Adafruit Matrix Portal S3 and a 64x64 HUB75 panel.
+- A 64-row panel needs the **address E jumper** on the board soldered
+  (Adafruit's guide: pin 8 for Adafruit 64x64 panels; some panels use pin 16).
+  Check your panel's datasheet.
+- Power: USB may not be enough for the panel. Use a 2 A or better supply, or a
+  separate 5 V supply for the matrix. Keep the brightness low.
+
+## Build and upload
+
+```sh
+brew install platformio
+./scripts/fetch_libwebp.sh
+cp include/secrets.example.h include/secrets.h   # then edit it
+pio run                                          # build
+pio run -t upload                                # upload over USB-C
+pio device monitor                               # serial console
+```
+
+If the upload does not start, hold BOOT, press and release RESET, then release
+BOOT, and try again. The serial console prints the panel address.
+
+## API
+
+| Method and path | Behaviour |
+| --- | --- |
+| `GET /health` | `{"status":"alive"}` |
+| `GET /state` | device state and current metadata |
+| `POST /image` | multipart: `image` (static 64x64 WebP, up to 768 kB) and optional `metadata` (JSON) |
+| `DELETE /image` | clears the panel |
+| `POST /brightness` | JSON `{"active": 1..100}`, capped by `MAX_BRIGHTNESS` |
+| `GET /artwork` | the current WebP, or 404 |
+
+Not supported: animated WebP, `imageUrl` requests, idle images, authentication.
+Use it only on a trusted local network.
+
+```sh
+./scripts/send_test_image.py matrix-cover-xxxx.local cover.webp
+```
+
+## Milestones
+
+1. Test pattern: four quadrants, red, green, blue and white.
+2. Wi-Fi and mDNS.
+3. `/health` and `/state`.
+4. `POST` and `DELETE /image`.
+5. Brightness.

@@ -1,0 +1,8 @@
+.pio/
+.vscode/
+# Wi-Fi credentials: never commit.
+include/secrets.h
+# Fetched by scripts/fetch_libwebp.sh.
+lib/libwebp/
+*.webp
+.DS_Store
