@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sends a 64x64 WebP to the panel: send_test_image.py <host> <file.webp>"""
+"""Sends a 64x64 WebP: send_test_image.py <host> <file.webp> [duration_s]"""
 import json
 import sys
 import urllib.request
@@ -8,7 +8,9 @@ host, path = sys.argv[1], sys.argv[2]
 boundary = "coverboundary"
 with open(path, "rb") as handle:
     image = handle.read()
-meta = json.dumps({"trackName": "Test", "artistName": "Test"}).encode()
+duration = float(sys.argv[3]) if len(sys.argv) > 3 else 30
+meta = json.dumps({"trackName": "Test", "artistName": "Test",
+                   "albumName": "Test", "duration": duration}).encode()
 body = b"".join([
     f"--{boundary}\r\nContent-Disposition: form-data; name=\"image\"; "
     "filename=\"cover.webp\"\r\nContent-Type: image/webp\r\n\r\n".encode(),

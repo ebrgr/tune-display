@@ -40,11 +40,22 @@ BOOT, and try again. The serial console prints the panel address.
 | `POST /brightness` | JSON `{"active": 1..100}`, capped by `MAX_BRIGHTNESS` |
 | `GET /artwork` | the current WebP, or 404 |
 
+### Metadata and auto clear
+
+```json
+{"trackName": "Track", "artistName": "Artist", "albumName": "Album", "duration": 215}
+```
+
+`duration` is the track length in **seconds**. It is an extension of this
+project: the panel is cleared `duration` + `CLEAR_GRACE_SECONDS` after the image
+arrives. Without it the image stays until `DELETE /image`. Each new image
+restarts or cancels the timer. Pause and seek are not known to the panel.
+
 Not supported: animated WebP, `imageUrl` requests, idle images, authentication.
 Use it only on a trusted local network.
 
 ```sh
-./scripts/send_test_image.py matrix-cover-xxxx.local cover.webp
+./scripts/send_test_image.py matrix-cover-xxxx.local cover.webp 30   # clears after about 35 s
 ```
 
 ## Milestones

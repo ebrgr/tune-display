@@ -21,6 +21,10 @@ static size_t shownSize = 0;
 
 static String metadata;  // JSON object of the current image, or empty
 
+// Auto clear: armed only when the metadata carries a usable "duration".
+static uint32_t clearStartedAt = 0;
+static uint32_t clearAfterMs = 0;  // 0 means no timer
+
 static void sendStatus(int code, const char *message) {
   JsonDocument doc;
   if (code == 200) {
@@ -33,13 +37,28 @@ static void sendStatus(int code, const char *message) {
   server.send(code, "application/json", body);
 }
 
-// Keeps the metadata only when it parses as a JSON object.
+// Keeps the metadata only when it parses as a JSON object. trackName,
+// artistName and albumName are stored for /state. "duration" (track length in
+// seconds) is our addition and arms the auto clear timer; other clients do not
+// send it, and then the image stays until DELETE /image.
 static void storeMetadata(const String &raw) {
   JsonDocument doc;
   metadata = "";
-  if (!deserializeJson(doc, raw) && doc.is<JsonObject>()) {
-    serializeJson(doc, metadata);
+  clearAfterMs = 0;
+  if (deserializeJson(doc, raw) || !doc.is<JsonObject>()) return;
+  serializeJson(doc, metadata);
+  const double seconds = doc["duration"] | 0.0;
+  if (seconds > 0 && seconds <= 24 * 60 * 60) {
+    clearStartedAt = millis();
+    clearAfterMs = (uint32_t)((seconds + CLEAR_GRACE_SECONDS) * 1000);
   }
+}
+
+static void clearImage() {
+  panelClear();
+  shownSize = 0;
+  metadata = "";
+  clearAfterMs = 0;
 }
 
 static void handleUploadChunk() {
@@ -102,9 +121,7 @@ static void handlePostImage() {
 }
 
 static void handleDeleteImage() {
-  panelClear();
-  shownSize = 0;
-  metadata = "";
+  clearImage();
   sendStatus(200, "");
 }
 
@@ -173,4 +190,8 @@ bool apiBegin() {
   return true;
 }
 
-void apiLoop() { server.handleClient(); }
+void apiLoop() {
+  server.handleClient();
+  // Unsigned subtraction stays correct when millis() wraps around.
+  if (clearAfterMs && millis() - clearStartedAt >= clearAfterMs) clearImage();
+}
