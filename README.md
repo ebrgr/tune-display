@@ -35,7 +35,7 @@ BOOT, and try again. The serial console prints the panel address.
 | --- | --- |
 | `GET /health` | `{"status":"alive"}` |
 | `GET /state` | device state and current metadata |
-| `POST /image` | multipart: `image` (static 64x64 WebP, up to 768 kB) and optional `metadata` (JSON) |
+| `POST /image` | multipart: `image` (static 64x64 WebP, up to 64 KB) and optional `metadata` (JSON) |
 | `DELETE /image` | clears the panel |
 | `POST /brightness` | JSON `{"active": 1..100}`, capped by `MAX_BRIGHTNESS` |
 | `GET /artwork` | the current WebP, or 404 |

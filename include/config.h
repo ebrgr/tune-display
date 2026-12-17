@@ -7,8 +7,10 @@
 #define DEFAULT_ACTIVE_BRIGHTNESS 30
 #define MAX_BRIGHTNESS 50
 
-// Largest accepted image, as in the compatible local API.
-#define MAX_IMAGE_BYTES (768 * 1024)
+// Largest accepted image. A static 64x64 WebP holds 16 KB of raw pixels, so
+// this leaves ample room for headers and colour profiles. Two buffers of this
+// size live in PSRAM. Animation support would need a larger limit.
+#define MAX_IMAGE_BYTES (64 * 1024)
 
 // Extra time after the track duration before the panel is cleared.
 #define CLEAR_GRACE_SECONDS 5
