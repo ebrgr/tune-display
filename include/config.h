@@ -1,6 +1,6 @@
 #pragma once
 
-#define DEVICE_NAME "matrix-cover"
+#define DEVICE_NAME "tune-display"
 #define FIRMWARE_VERSION "0.1.0"
 
 // Panel brightness in percent. USB power is limited, so start low.

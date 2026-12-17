@@ -1,4 +1,4 @@
-# matrix-cover-display
+# tune-display
 
 Album covers on a 64x64 HUB75 LED panel driven by an Adafruit Matrix Portal S3.
 The HTTP API follows a subset of the Tuneshine local API, so clients written for
@@ -55,7 +55,7 @@ Not supported: animated WebP, `imageUrl` requests, idle images, authentication.
 Use it only on a trusted local network.
 
 ```sh
-./scripts/send_test_image.py matrix-cover-xxxx.local cover.webp 30   # clears after about 35 s
+./scripts/send_test_image.py tune-display-xxxx.local cover.webp 30   # clears after about 35 s
 ```
 
 ## Milestones

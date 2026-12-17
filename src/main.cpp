@@ -21,7 +21,7 @@ static void halt(const char *reason) {
   }
 }
 
-// Unique per board, e.g. matrix-cover-1a2b.local
+// Unique per board, e.g. tune-display-1a2b.local
 static String hostName() {
   String mac = WiFi.macAddress();
   mac.replace(":", "");
