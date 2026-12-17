@@ -4,7 +4,7 @@ Album covers on a 64x64 HUB75 LED panel driven by an Adafruit Matrix Portal S3.
 The HTTP API follows a subset of the Tuneshine local API, so clients written for
 it can send covers here. This project is not affiliated with Tuneshine.
 
-**Status:** not compiled yet and never run on hardware.
+**Status:** builds with PlatformIO; never run on hardware.
 
 ## Hardware
 
