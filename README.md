@@ -83,6 +83,12 @@ transitions, effects or cloud source yet.
 
 After updating, run `./scripts/fetch_libwebp.sh` once more (animation support).
 
+## Pioneer .lkd animations
+
+`scripts/lkd_to_webp.py clip.lkd -o out` turns a car-stereo animation into a
+64x64 animated WebP (centre square, needs ImageMagick). The clips are not part
+of this repository.
+
 ## API
 
 | Method and path | Behaviour |
