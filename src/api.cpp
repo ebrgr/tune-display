@@ -190,6 +190,8 @@ bool apiBegin() {
   return true;
 }
 
+bool apiHasImage() { return shownSize > 0; }
+
 void apiLoop() {
   server.handleClient();
   // Unsigned subtraction stays correct when millis() wraps around.

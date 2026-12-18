@@ -44,6 +44,13 @@ pio run
 cp firmware.uf2 /Volumes/MATRXS3BOOT/
 ```
 
+## Idle screen
+
+At boot the panel shows the TuneTrail icon, then a 24-hour clock (HH:MM) from
+network time, updated every minute. A received image replaces the clock, and the
+clock returns when the image is cleared. Time zone and colour are in
+`include/config.h`.
+
 ## API
 
 | Method and path | Behaviour |

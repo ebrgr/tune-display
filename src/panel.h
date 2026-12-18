@@ -10,7 +10,6 @@ bool panelBegin();
 void panelShow(const uint8_t *rgba);
 
 void panelClear();
-void panelTestPattern();
 
 // Brightness in percent, capped at MAX_BRIGHTNESS; redraws the current frame.
 void panelSetBrightness(int percent);

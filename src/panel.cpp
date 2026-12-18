@@ -66,22 +66,6 @@ void panelClear() {
   draw();
 }
 
-// Red, green, blue and white quadrants: shows colour order and orientation.
-void panelTestPattern() {
-  for (int y = 0; y < kPanelSize; y++) {
-    for (int x = 0; x < kPanelSize; x++) {
-      uint8_t *p = &frame[(y * kPanelSize + x) * 4];
-      bool right = x >= kPanelSize / 2, bottom = y >= kPanelSize / 2;
-      p[0] = (!right && !bottom) || (right && bottom) ? 255 : 0;
-      p[1] = (right && !bottom) || (right && bottom) ? 255 : 0;
-      p[2] = (!right && bottom) || (right && bottom) ? 255 : 0;
-      p[3] = 255;
-    }
-  }
-  hasFrame = true;
-  draw();
-}
-
 void panelSetBrightness(int percent) {
   brightness = constrain(percent, 1, MAX_BRIGHTNESS);
   matrix->setBrightness8(dutyFromPercent(brightness));

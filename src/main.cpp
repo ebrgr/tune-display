@@ -6,6 +6,7 @@
 #include "api.h"
 #include "config.h"
 #include "panel.h"
+#include "screen.h"
 
 #if __has_include("secrets.h")
 #include "secrets.h"
@@ -35,9 +36,7 @@ void setup() {
   delay(1500);  // give the USB console time to attach
 
   if (!panelBegin()) halt("Matrix driver failed to start");
-#if SHOW_TEST_PATTERN
-  panelTestPattern();
-#endif
+  screenSplash();
 
   WiFi.mode(WIFI_STA);
   WiFi.setAutoReconnect(true);
@@ -48,6 +47,8 @@ void setup() {
     Serial.println("Connecting to Wi-Fi...");
     delay(1000);
   }
+
+  screenStartClock();
 
   if (!apiBegin()) halt("Not enough PSRAM for the image buffers");
 
@@ -66,6 +67,7 @@ static void printAddress() {
 
 void loop() {
   apiLoop();
+  screenLoop(apiHasImage());
   printAddress();
   delay(2);
 }

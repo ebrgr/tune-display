@@ -26,5 +26,15 @@
 // Extra time after the track duration before the panel is cleared.
 #define CLEAR_GRACE_SECONDS 5
 
-// Set to 1 to show the boot test pattern until the first image arrives.
-#define SHOW_TEST_PATTERN 1
+// The icon stays at least this long after boot before the clock replaces it.
+#define SPLASH_SECONDS 5
+
+// POSIX time zone: UTC-3 without daylight saving time (America/Sao_Paulo).
+#define CLOCK_TIMEZONE "<-03>3"
+#define CLOCK_NTP_SERVER_1 "pool.ntp.org"
+#define CLOCK_NTP_SERVER_2 "time.google.com"
+
+// Digit colour of the idle clock.
+#define CLOCK_RED 200
+#define CLOCK_GREEN 200
+#define CLOCK_BLUE 200
