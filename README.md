@@ -30,6 +30,16 @@ If the upload does not start, hold BOOT, press and release RESET, then release
 BOOT, and run `pio run -e matrixportal_s3_rom -t upload` (no automatic reset,
 no esptool stub), then tap RESET. The serial console prints the panel address.
 
+### Upload through the USB drive
+
+Double-tap RESET while the NeoPixel is purple; the `MATRXS3BOOT` drive appears.
+
+```sh
+pio run
+./scripts/make_uf2.py .pio/build/matrixportal_s3/firmware.bin firmware.uf2
+cp firmware.uf2 /Volumes/MATRXS3BOOT/
+```
+
 ## API
 
 | Method and path | Behaviour |

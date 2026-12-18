@@ -6,3 +6,4 @@ include/secrets.h
 lib/libwebp/
 *.webp
 .DS_Store
+*.uf2
