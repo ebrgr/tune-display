@@ -4,8 +4,8 @@ Album covers on a 64x64 HUB75 LED panel driven by an Adafruit Matrix Portal S3.
 The HTTP API follows a subset of the Tuneshine local API, so clients written for
 it can send covers here. This project is not affiliated with Tuneshine.
 
-**Status:** runs on a Matrix Portal S3 (Wi-Fi, mDNS and the HTTP API tested);
-not yet tested with a panel attached.
+**Status:** firmware 0.2.1 runs on a Matrix Portal S3 with a 64x64 panel. The
+Wi-Fi setup mode is not tested yet. See `study.md` for research and decisions.
 
 On macOS, resolving the `.local` name can add about 5 s to each request. Use the
 IP address in clients.
@@ -13,9 +13,8 @@ IP address in clients.
 ## Hardware
 
 - Adafruit Matrix Portal S3 and a 64x64 HUB75 panel.
-- A 64-row panel needs the **address E jumper** on the board soldered
-  (Adafruit's guide: pin 8 for Adafruit 64x64 panels; some panels use pin 16).
-  Check your panel's datasheet.
+- Some 64-row panels need the **address E jumper** on the board soldered
+  (Adafruit's guide). The panel used here worked without it.
 - Power: USB may not be enough for the panel. Use a 2 A or better supply, or a
   separate 5 V supply for the matrix. Keep the brightness low.
 
@@ -48,7 +47,7 @@ cp firmware.uf2 /Volumes/MATRXS3BOOT/
 At boot the panel shows the TuneTrail icon, then a 24-hour clock (HH:MM) from
 network time, updated every minute. A received image replaces the clock, and the
 clock returns when the image is cleared. Time zone and colour are in
-`include/config.h`.
+the settings page.
 
 ## Configuration
 
@@ -95,9 +94,9 @@ of this repository.
 | --- | --- |
 | `GET /health` | `{"status":"alive"}` |
 | `GET /state` | device state and current metadata |
-| `POST /image` | multipart: `image` (static 64x64 WebP, up to 64 KB) and optional `metadata` (JSON) |
+| `POST /image` | multipart `image` (64x64 WebP, up to 256 KB) and `metadata`, or JSON with `imageUrl` |
 | `DELETE /image` | clears the panel |
-| `POST /brightness` | JSON `{"active": 1..100}`, capped by `MAX_BRIGHTNESS` |
+| `POST /brightness` | JSON `active` and/or `idle` (1..100), capped by `MAX_BRIGHTNESS` |
 | `GET /artwork` | the current WebP, or 404 |
 
 ### Metadata and auto clear
@@ -111,17 +110,8 @@ project: the panel is cleared `duration` + `CLEAR_GRACE_SECONDS` after the image
 arrives. Without it the image stays until `DELETE /image`. Each new image
 restarts or cancels the timer. Pause and seek are not known to the panel.
 
-Not supported: animated WebP, `imageUrl` requests, idle images, authentication.
-Use it only on a trusted local network.
+There is no authentication. Use it only on a trusted local network.
 
 ```sh
 ./scripts/send_test_image.py tunedisplay.local cover.webp 30   # clears after about 35 s
 ```
-
-## Milestones
-
-1. Test pattern: four quadrants, red, green, blue and white.
-2. Wi-Fi and mDNS.
-3. `/health` and `/state`.
-4. `POST` and `DELETE /image`.
-5. Brightness.
