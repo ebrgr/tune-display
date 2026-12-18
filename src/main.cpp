@@ -51,11 +51,19 @@ void setup() {
 
   String name = hostName();
   if (MDNS.begin(name.c_str())) MDNS.addService("http", "tcp", 80);
-  Serial.printf("Ready: http://%s.local  (http://%s)\n", name.c_str(),
+}
+
+// Repeated so that a serial monitor opened after boot still shows the address.
+static void printAddress() {
+  static uint32_t last = 0;
+  if (last && millis() - last < 10000) return;
+  last = millis();
+  Serial.printf("Ready: http://%s.local  (http://%s)\n", hostName().c_str(),
                 WiFi.localIP().toString().c_str());
 }
 
 void loop() {
   apiLoop();
+  printAddress();
   delay(2);
 }
