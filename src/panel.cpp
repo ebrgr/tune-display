@@ -38,7 +38,11 @@ static void draw() {
   matrix.show();
 }
 
-bool panelBegin() { return matrix.begin() == PROTOMATTER_OK; }
+bool panelBegin() {
+  if (matrix.begin() != PROTOMATTER_OK) return false;
+  matrix.setRotation(PANEL_ROTATION);
+  return true;
+}
 
 void panelShow(const uint8_t *rgba) {
   memcpy(frame, rgba, sizeof(frame));

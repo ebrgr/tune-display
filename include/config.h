@@ -7,6 +7,9 @@
 #define DEFAULT_ACTIVE_BRIGHTNESS 30
 #define MAX_BRIGHTNESS 50
 
+// Quarter turns (0-3) to match how the panel is mounted.
+#define PANEL_ROTATION 1
+
 // Largest accepted image. A static 64x64 WebP holds 16 KB of raw pixels, so
 // this leaves ample room for headers and colour profiles. Two buffers of this
 // size live in PSRAM. Animation support would need a larger limit.
