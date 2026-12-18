@@ -27,7 +27,8 @@ pio device monitor                               # serial console
 ```
 
 If the upload does not start, hold BOOT, press and release RESET, then release
-BOOT, and try again. The serial console prints the panel address.
+BOOT, and run `pio run -e matrixportal_s3_rom -t upload` (no automatic reset,
+no esptool stub), then tap RESET. The serial console prints the panel address.
 
 ## API
 
