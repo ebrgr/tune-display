@@ -13,7 +13,7 @@ static const char kOpenApi[] = R"json({
 "post":{"summary":"Show an image","requestBody":{"required":true,"content":{
 "multipart/form-data":{"schema":{"type":"object","required":["image"],"properties":{
 "image":{"type":"string","format":"binary","description":"64x64 WebP, static or animated, up to 256 KB"},
-"metadata":{"type":"string","description":"JSON TrackMetadata"}}}}},
+"metadata":{"type":"string","description":"JSON TrackMetadata"}}}},
 "application/json":{"schema":{"$ref":"#/components/schemas/ImageUrlRequest"}}}},
 "responses":{"200":{"description":"Accepted; download errors appear in lastImageError"},"400":{"description":"Invalid request"},"409":{"description":"Metadata only, but there is no local image"},"413":{"description":"Too large"}}},
 "delete":{"summary":"Remove the local image","requestBody":{"required":false,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrackMetadata"}}}},"responses":{"200":{"description":"Removed"}}}},
