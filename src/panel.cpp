@@ -46,6 +46,8 @@ bool panelBegin() {
                                   36, 48, 35, 21, 47, 14, 2};
   HUB75_I2S_CFG config(kPanelSize, kPanelSize, 1, pins);
   config.double_buff = true;
+  config.clkphase = PANEL_CLOCK_PHASE;
+  config.latch_blanking = PANEL_LATCH_BLANKING;
   config.min_refresh_rate = PANEL_MIN_REFRESH_HZ;
   matrix = new MatrixPanel_I2S_DMA(config);
   if (!matrix->begin()) return false;

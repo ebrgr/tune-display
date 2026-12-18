@@ -10,6 +10,11 @@
 // The driver lowers colour depth if needed to keep at least this refresh rate.
 #define PANEL_MIN_REFRESH_HZ 120
 
+// Signal timing. A broken or ghosting first row usually means one of these needs
+// changing; a picture shifted by one column means PANEL_CLOCK_PHASE is wrong.
+#define PANEL_CLOCK_PHASE false
+#define PANEL_LATCH_BLANKING 2
+
 // Quarter turns (0-3) to match how the panel is mounted.
 #define PANEL_ROTATION 1
 
