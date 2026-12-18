@@ -45,6 +45,9 @@ void settingsLoad() {
   current.green = store.getUChar("green", CLOCK_GREEN);
   current.blue = store.getUChar("blue", CLOCK_BLUE);
   current.splashSeconds = store.getUChar("splash", SPLASH_SECONDS);
+  current.idleDim = store.getBool("idledim", false);
+  current.idleBrightness = store.getUChar("idlelevel", DEFAULT_IDLE_BRIGHTNESS);
+  current.expireMinutes = store.getUChar("expire", DEFAULT_EXPIRE_MINUTES);
   store.end();
 }
 
@@ -65,6 +68,9 @@ void settingsSave() {
   store.putUChar("green", current.green);
   store.putUChar("blue", current.blue);
   store.putUChar("splash", current.splashSeconds);
+  store.putBool("idledim", current.idleDim);
+  store.putUChar("idlelevel", current.idleBrightness);
+  store.putUChar("expire", current.expireMinutes);
   store.end();
 }
 

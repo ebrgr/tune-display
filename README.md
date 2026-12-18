@@ -70,6 +70,19 @@ curl -F firmware=@.pio/build/matrixportal_s3/firmware.bin http://<ip>/update
 There is no password: anyone on the network can change the settings or install
 firmware. Requests made by other web sites are refused.
 
+## Tuneshine compatibility
+
+Served: `/health`, `/openapi.json`, `/state`, `POST`/`DELETE /image` (WebP
+upload, static or animated, up to 256 KB; `imageUrl` over http:// for WebP,
+PNG or JPEG up to 1000 px), `/brightness` (`active`, `idle`; capped at 50) and
+`GET`/`HEAD /artwork`; mDNS `_tuneshine._tcp`.
+
+Differences: metadata may carry `duration` (seconds); images without it expire
+after a configurable time; browser requests from other origins are refused; no
+transitions, effects or cloud source yet.
+
+After updating, run `./scripts/fetch_libwebp.sh` once more (animation support).
+
 ## API
 
 | Method and path | Behaviour |

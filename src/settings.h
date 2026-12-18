@@ -11,6 +11,9 @@ struct Settings {
   uint8_t brightness, rotation;
   uint8_t red, green, blue;          // clock digits
   uint8_t splashSeconds;
+  bool idleDim;            // dim the clock and idle images
+  uint8_t idleBrightness;
+  uint8_t expireMinutes;   // images without duration; 0 keeps them
 };
 
 Settings &settings();

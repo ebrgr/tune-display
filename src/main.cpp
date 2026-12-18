@@ -99,7 +99,10 @@ void setup() {
 
   screenStartClock();
   if (!apiBegin(false, "")) halt("Not enough PSRAM for the image buffers");
-  if (MDNS.begin(settings().name.c_str())) MDNS.addService("http", "tcp", 80);
+  if (MDNS.begin(settings().name.c_str())) {
+    MDNS.addService("http", "tcp", 80);
+    MDNS.addService("tuneshine", "tcp", 80);  // found by Tuneshine clients
+  }
 }
 
 // Holding BOOT for three seconds while running restarts into setup mode, e.g.

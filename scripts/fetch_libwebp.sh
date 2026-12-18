@@ -17,7 +17,7 @@ cat > "$dir/library.json" <<'JSON'
   "build": {
     "srcDir": ".",
     "includeDir": "src",
-    "srcFilter": ["-<*>", "+<src/dec/>", "+<src/dsp/>", "+<src/utils/>"],
+    "srcFilter": ["-<*>", "+<src/dec/>", "+<src/demux/>", "+<src/dsp/>", "+<src/utils/>"],
     "flags": ["-I."]
   }
 }

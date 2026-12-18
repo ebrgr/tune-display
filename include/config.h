@@ -1,7 +1,7 @@
 #pragma once
 
 #define DEVICE_NAME "tunedisplay"  // default: tunedisplay.local
-#define FIRMWARE_VERSION "0.1.0"
+#define FIRMWARE_VERSION "0.2.0"
 
 // Panel brightness in percent. USB power is limited, so start low.
 #define DEFAULT_ACTIVE_BRIGHTNESS 30
@@ -18,10 +18,16 @@
 // Quarter turns (0-3) to match how the panel is mounted.
 #define PANEL_ROTATION 1
 
-// Largest accepted image. A static 64x64 WebP holds 16 KB of raw pixels, so
-// this leaves ample room for headers and colour profiles. Two buffers of this
-// size live in PSRAM. Animation support would need a larger limit.
-#define MAX_IMAGE_BYTES (64 * 1024)
+// Largest accepted file, uploaded or downloaded. Two buffers of this size live
+// in PSRAM; 256 KB holds roughly 120 to 450 frames of 64x64 animation.
+#define MAX_IMAGE_BYTES (256 * 1024)
+
+// Brightness of the clock when dimming is on.
+#define DEFAULT_IDLE_BRIGHTNESS 5
+
+// An image sent without "duration" is removed after this long (0 = never), so a
+// client that never sends DELETE does not leave a cover up for good.
+#define DEFAULT_EXPIRE_MINUTES 15
 
 // Extra time after the track duration before the panel is cleared.
 #define CLEAR_GRACE_SECONDS 5

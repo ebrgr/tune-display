@@ -69,6 +69,13 @@ static void sendPage(WebServer &server, const String &networks) {
   page += "<h2>Painel</h2>";
   page += field("Brilho (%)", "brightness", String(s.brightness), "number",
                 "min=1 max=50");
+  page += String("<label><input type=checkbox style=display:inline;width:auto "
+                 "name=idledim value=1") +
+          (s.idleDim ? " checked" : "") + "> Reduzir brilho quando ocioso</label>";
+  page += field("Brilho ocioso (%)", "idlelevel", String(s.idleBrightness),
+                "number", "min=1 max=50");
+  page += field("Apagar imagem sem duração após (minutos, 0 = nunca)", "expire",
+                String(s.expireMinutes), "number", "min=0 max=240");
   page += "<label>Rotação<select name=rotation>";
   for (int turn = 0; turn < 4; turn++) {
     page += "<option value=" + String(turn) +
@@ -132,6 +139,10 @@ static void saveSettings(WebServer &server) {
   s.brightness = clamped(server, "brightness", 1, MAX_BRIGHTNESS, s.brightness);
   s.rotation = clamped(server, "rotation", 0, 3, s.rotation);
   s.splashSeconds = clamped(server, "splash", 0, 30, s.splashSeconds);
+  s.idleDim = server.arg("idledim") == "1";  // unchecked boxes are not sent
+  s.idleBrightness =
+      clamped(server, "idlelevel", 1, MAX_BRIGHTNESS, s.idleBrightness);
+  s.expireMinutes = clamped(server, "expire", 0, 240, s.expireMinutes);
   const String color = server.arg("color");  // #rrggbb
   if (color.length() == 7) {
     const long rgb = strtol(color.c_str() + 1, nullptr, 16);
