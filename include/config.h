@@ -1,7 +1,7 @@
 #pragma once
 
 #define DEVICE_NAME "tunedisplay"  // default: tunedisplay.local
-#define FIRMWARE_VERSION "0.2.0"
+#define FIRMWARE_VERSION "0.2.1"
 
 // Panel brightness in percent. USB power is limited, so start low.
 #define DEFAULT_ACTIVE_BRIGHTNESS 30

@@ -99,9 +99,6 @@ static void clearImage() {
 }
 
 static void handleUploadChunk() {
-  // The server may call this for non-multipart bodies too (e.g. a JSON POST),
-  // where there is no upload object to read.
-  if (!server.header("Content-Type").startsWith("multipart/")) return;
   HTTPUpload &part = server.upload();
   if (part.name != "image") return;
   if (part.status == UPLOAD_FILE_START) {
@@ -315,6 +312,26 @@ static void handleArtwork() {
   server.send_P(200, type, reinterpret_cast<const char *>(shown), shownSize);
 }
 
+// POST /image takes both multipart files and JSON. A handler registered with
+// server.on() and an upload callback receives other bodies as "raw" data, after
+// a multi-second read, and leaves arg("plain") empty. This one declines raw, so
+// JSON arrives as usual.
+class ImagePostHandler : public RequestHandler {
+ public:
+  bool canHandle(HTTPMethod method, String uri) override {
+    return method == HTTP_POST && uri == "/image";
+  }
+  bool canUpload(String uri) override { return uri == "/image"; }
+  void upload(WebServer &, String, HTTPUpload &) override {
+    handleUploadChunk();
+  }
+  bool handle(WebServer &, HTTPMethod method, String uri) override {
+    if (!canHandle(method, uri)) return false;
+    handlePostImage();
+    return true;
+  }
+};
+
 bool apiBegin(bool setupMode, const String &networks) {
   inSetupMode = setupMode;
   upload = static_cast<uint8_t *>(ps_malloc(MAX_IMAGE_BYTES));
@@ -331,7 +348,7 @@ bool apiBegin(bool setupMode, const String &networks) {
     server.send_P(200, "application/json", kOpenApi);
   });
   server.on("/state", HTTP_GET, handleState);
-  server.on("/image", HTTP_POST, handlePostImage, handleUploadChunk);
+  server.addHandler(new ImagePostHandler());  // owned by the server
   server.on("/image", HTTP_DELETE, handleDeleteImage);
   server.on("/brightness", HTTP_POST, handleBrightness);
   server.on("/artwork", HTTP_GET, handleArtwork);
