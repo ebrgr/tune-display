@@ -116,7 +116,7 @@ a server address. Local images take priority, then the cloud image, then the clo
 - No database schema change without explicit approval.
 - Panel settings for cloud mode: server, profile, token, interval.
 
-### Pull contract (implemented in ISSUE-389, awaiting acceptance)
+### Pull contract (ISSUE-389, TuneTrail 0.0.233)
 
 - `GET /apis/tunetrail/v1/display?user=<profile>&since=<token>`: `204` when the
   token is current, otherwise `token`, `playing`, `trackName`, `artistName`,
@@ -130,11 +130,12 @@ a server address. Local images take priority, then the cloud image, then the clo
 - Every new `playing_now`, even for the same track, changes the token: compare
   `imageUrl` to avoid downloading the cover again.
 - A cover added in the middle of a track appears only at the next token change.
-- Server-Sent Events remain a later step.
+- Server-Sent Events are ISSUE-392.
 
 ### TuneTrail issues
 
-- ISSUE-389 (GitHub #36): the pull route. Implemented, awaiting acceptance.
+- ISSUE-389 (GitHub #36): the pull route. Published in 0.0.233.
+- ISSUE-392 (GitHub #39): Server-Sent Events for the same data. In progress.
 - ISSUE-390 (GitHub #37): TuneTrail pushes the cover to a local display,
   configured per profile (preferably in `conf.toml`). Not started. Do not enable
   it together with the Navidrome plugin.
