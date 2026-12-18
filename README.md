@@ -24,7 +24,6 @@ IP address in clients.
 ```sh
 brew install platformio
 ./scripts/fetch_libwebp.sh
-cp include/secrets.example.h include/secrets.h   # then edit it
 pio run                                          # build
 pio run -t upload                                # upload over USB-C
 pio device monitor                               # serial console
@@ -50,6 +49,26 @@ At boot the panel shows the TuneTrail icon, then a 24-hour clock (HH:MM) from
 network time, updated every minute. A received image replaces the clock, and the
 clock returns when the image is cleared. Time zone and colour are in
 `include/config.h`.
+
+## Configuration
+
+Open `http://tunedisplay.local/` (or the panel's IP address) for Wi-Fi, host
+name, static address, brightness, rotation, clock colour, time zone and boot
+icon time. Values are kept in flash and survive updates.
+
+**First setup:** without a reachable network the panel creates the open network
+`tunedisplay-setup`; join it and open `http://192.168.4.1/`. Holding BOOT for
+three seconds while running starts this mode on purpose.
+
+**Update without USB:** build with `pio run`, then send
+`.pio/build/matrixportal_s3/firmware.bin` on the same page, or:
+
+```sh
+curl -F firmware=@.pio/build/matrixportal_s3/firmware.bin http://<ip>/update
+```
+
+There is no password: anyone on the network can change the settings or install
+firmware. Requests made by other web sites are refused.
 
 ## API
 
@@ -77,7 +96,7 @@ Not supported: animated WebP, `imageUrl` requests, idle images, authentication.
 Use it only on a trusted local network.
 
 ```sh
-./scripts/send_test_image.py tune-display-xxxx.local cover.webp 30   # clears after about 35 s
+./scripts/send_test_image.py tunedisplay.local cover.webp 30   # clears after about 35 s
 ```
 
 ## Milestones

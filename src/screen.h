@@ -4,6 +4,9 @@
 // the time of day.
 void screenSplash();
 
+// Instructions for joining the setup network.
+void screenSetup();
+
 // Starts network time synchronisation; call once Wi-Fi is up.
 void screenStartClock();
 

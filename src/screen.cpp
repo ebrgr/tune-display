@@ -6,6 +6,7 @@
 
 #include "config.h"
 #include "panel.h"
+#include "settings.h"
 #include "splash_image.h"
 
 // 5x7 digits; each byte is one row, bit 4 is the leftmost pixel.
@@ -37,9 +38,9 @@ static void fill(int left, int top, int width, int height) {
   for (int y = top; y < top + height; y++) {
     for (int x = left; x < left + width; x++) {
       uint8_t *p = &canvas[(y * kPanelSize + x) * 4];
-      p[0] = CLOCK_RED;
-      p[1] = CLOCK_GREEN;
-      p[2] = CLOCK_BLUE;
+      p[0] = settings().red;
+      p[1] = settings().green;
+      p[2] = settings().blue;
       p[3] = 255;
     }
   }
@@ -72,10 +73,52 @@ static void drawClock(int hour, int minute) {
   panelShow(canvas);
 }
 
+// 3x5 glyphs for the few characters the setup screen needs.
+struct Glyph {
+  char symbol;
+  uint8_t rows[5];
+};
+static const Glyph kGlyphs[] = {
+    {'A', {2, 5, 7, 5, 5}}, {'D', {6, 5, 5, 5, 6}}, {'E', {7, 4, 6, 4, 7}},
+    {'F', {7, 4, 6, 4, 4}}, {'I', {7, 2, 2, 2, 7}}, {'L', {4, 4, 4, 4, 7}},
+    {'N', {6, 5, 5, 5, 5}}, {'P', {6, 5, 6, 4, 4}}, {'S', {3, 4, 2, 1, 6}},
+    {'T', {7, 2, 2, 2, 2}}, {'U', {5, 5, 5, 5, 7}}, {'W', {5, 5, 7, 7, 5}},
+    {'Y', {5, 5, 2, 2, 2}}, {'-', {0, 0, 7, 0, 0}}, {'.', {0, 0, 0, 0, 2}},
+    {'0', {7, 5, 5, 5, 7}}, {'1', {2, 6, 2, 2, 7}}, {'2', {7, 1, 7, 4, 7}},
+    {'4', {5, 5, 7, 1, 1}}, {'6', {7, 4, 7, 5, 7}}, {'8', {7, 5, 7, 5, 7}},
+    {'9', {7, 5, 7, 1, 7}},
+};
+
+static void drawText(const char *text, int top) {
+  int x = (kPanelSize - (int)strlen(text) * 4 + 1) / 2;
+  for (; *text; text++, x += 4) {
+    for (const Glyph &glyph : kGlyphs) {
+      if (glyph.symbol != *text) continue;
+      for (int row = 0; row < 5; row++) {
+        for (int column = 0; column < 3; column++) {
+          if (glyph.rows[row] & (4 >> column)) {
+            fill(x + column, top + row, 1, 1);
+          }
+        }
+      }
+    }
+  }
+}
+
+void screenSetup() {
+  memset(canvas, 0, sizeof(canvas));
+  drawText("WI-FI", 8);
+  drawText("TUNEDISPLAY", 22);
+  drawText("-SETUP", 30);
+  drawText("192.168.4.1", 46);
+  panelShow(canvas);
+}
+
 void screenSplash() { panelShow(kSplashImage); }
 
 void screenStartClock() {
-  configTzTime(CLOCK_TIMEZONE, CLOCK_NTP_SERVER_1, CLOCK_NTP_SERVER_2);
+  configTzTime(settings().timezone.c_str(), CLOCK_NTP_SERVER_1,
+               CLOCK_NTP_SERVER_2);
 }
 
 void screenLoop(bool imageShown) {
@@ -83,7 +126,7 @@ void screenLoop(bool imageShown) {
     drawnMinute = -1;  // redraw the clock as soon as the image goes away
     return;
   }
-  if (millis() < SPLASH_SECONDS * 1000UL && drawnMinute < 0) return;
+  if (millis() < settings().splashSeconds * 1000UL && drawnMinute < 0) return;
 
   const time_t now = time(nullptr);
   struct tm local;

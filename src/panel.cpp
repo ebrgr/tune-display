@@ -14,6 +14,7 @@ static MatrixPanel_I2S_DMA *matrix = nullptr;
 static uint8_t frame[kPanelSize * kPanelSize * 4];
 static bool hasFrame = false;
 static int brightness = DEFAULT_ACTIVE_BRIGHTNESS;
+static int rotation = PANEL_ROTATION;
 
 static uint8_t dutyFromPercent(int percent) { return percent * 255 / 100; }
 
@@ -27,7 +28,7 @@ static void draw() {
         const uint8_t *p = &frame[(y * kPanelSize + x) * 4];
         // Quarter turns, clockwise, to match how the panel is mounted.
         int px = x, py = y;
-        for (int turn = 0; turn < PANEL_ROTATION; turn++) {
+        for (int turn = 0; turn < rotation; turn++) {
           const int previous = px;
           px = kPanelSize - 1 - py;
           py = previous;
@@ -65,6 +66,8 @@ void panelClear() {
   hasFrame = false;
   draw();
 }
+
+void panelSetRotation(int turns) { rotation = constrain(turns, 0, 3); }
 
 void panelSetBrightness(int percent) {
   brightness = constrain(percent, 1, MAX_BRIGHTNESS);

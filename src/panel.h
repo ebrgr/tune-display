@@ -11,6 +11,9 @@ void panelShow(const uint8_t *rgba);
 
 void panelClear();
 
+// Quarter turns, clockwise (0-3); applies to the next frame.
+void panelSetRotation(int turns);
+
 // Brightness in percent, capped at MAX_BRIGHTNESS; redraws the current frame.
 void panelSetBrightness(int percent);
 int panelBrightness();

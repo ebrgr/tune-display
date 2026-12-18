@@ -9,6 +9,8 @@
 
 #include "config.h"
 #include "panel.h"
+#include "settings.h"
+#include "web.h"
 
 static WebServer server(80);
 
@@ -81,6 +83,11 @@ static void handleUploadChunk() {
 }
 
 static void handlePostImage() {
+  if (!sameOrigin(server)) {
+    uploadSize = 0;
+    sendStatus(403, "Cross-site request refused");
+    return;
+  }
   const size_t size = uploadSize;
   uploadSize = 0;  // never reuse a previous request's file
   if (uploadTooLarge) {
@@ -121,19 +128,23 @@ static void handlePostImage() {
 }
 
 static void handleDeleteImage() {
+  if (!sameOrigin(server)) {
+    sendStatus(403, "Cross-site request refused");
+    return;
+  }
   clearImage();
   sendStatus(200, "");
 }
 
 static void handleState() {
   JsonDocument doc;
-  doc["name"] = DEVICE_NAME;
+  doc["name"] = settings().name;
   doc["firmwareVersion"] = FIRMWARE_VERSION;
   doc["hardwareId"] = WiFi.macAddress();
   doc["mode"] = "api";
   doc["createdAt"] = "";
   doc["wifi"]["status"] = "connected";
-  doc["config"]["brightness"]["base"] = DEFAULT_ACTIVE_BRIGHTNESS;
+  doc["config"]["brightness"]["base"] = settings().brightness;
   doc["config"]["brightness"]["active"] = panelBrightness();
   doc["config"]["brightness"]["idle"] = panelBrightness();
   doc["config"]["animation"] = "none";
@@ -151,6 +162,10 @@ static void handleState() {
 
 // Only "active" matters here: there is no idle image yet.
 static void handleBrightness() {
+  if (!sameOrigin(server)) {
+    sendStatus(403, "Cross-site request refused");
+    return;
+  }
   JsonDocument doc;
   if (deserializeJson(doc, server.arg("plain")) || !doc["active"].is<int>()) {
     sendStatus(400, "Send JSON with 'active' from 1 to 100");
@@ -169,13 +184,13 @@ static void handleArtwork() {
                 shownSize);
 }
 
-bool apiBegin() {
+bool apiBegin(bool setupMode, const String &networks) {
   upload = static_cast<uint8_t *>(ps_malloc(MAX_IMAGE_BYTES));
   shown = static_cast<uint8_t *>(ps_malloc(MAX_IMAGE_BYTES));
   if (!upload || !shown) return false;
 
-  static const char *kHeaders[] = {"Content-Type"};
-  server.collectHeaders(kHeaders, 1);
+  static const char *kHeaders[] = {"Content-Type", "Origin"};
+  server.collectHeaders(kHeaders, 2);
 
   server.on("/health", HTTP_GET, [] {
     server.send(200, "application/json", "{\"status\":\"alive\"}");
@@ -186,6 +201,7 @@ bool apiBegin() {
   server.on("/brightness", HTTP_POST, handleBrightness);
   server.on("/artwork", HTTP_GET, handleArtwork);
   server.onNotFound([] { sendStatus(404, "Not found"); });
+  webRegister(server, setupMode, networks);
   server.begin();
   return true;
 }
