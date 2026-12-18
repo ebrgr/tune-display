@@ -7,6 +7,10 @@
 #define DEFAULT_ACTIVE_BRIGHTNESS 30
 #define MAX_BRIGHTNESS 50
 
+// Colour bits per channel (1-6). Brightness is applied to the pixel values, so
+// a low depth turns dark tones black. More bits lower the refresh rate.
+#define PANEL_BIT_DEPTH 6
+
 // Quarter turns (0-3) to match how the panel is mounted.
 #define PANEL_ROTATION 1
 

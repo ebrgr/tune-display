@@ -12,7 +12,7 @@ static constexpr uint8_t kClockPin = 2;
 static constexpr uint8_t kLatchPin = 47;
 static constexpr uint8_t kOePin = 14;
 
-static Adafruit_Protomatter matrix(kPanelSize, 4, 1, rgbPins, 5, addrPins,
+static Adafruit_Protomatter matrix(kPanelSize, PANEL_BIT_DEPTH, 1, rgbPins, 5, addrPins,
                                    kClockPin, kLatchPin, kOePin, true);
 
 static uint8_t frame[kPanelSize * kPanelSize * 4];
