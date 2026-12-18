@@ -56,6 +56,11 @@ static void sendPage(WebServer &server, const String &networks) {
   page += field("Rede Wi-Fi (2,4 GHz)", "ssid", s.ssid, "text", "list=nets");
   page += "<datalist id=nets>" + networks + "</datalist>";
   page += field("Senha (vazio mantém a atual)", "password", "", "password");
+  // Reveals only what is being typed; the saved password is never sent here.
+  page +=
+      "<label><input type=checkbox style=display:inline;width:auto "
+      "onclick=\"this.form.password.type=this.checked?'text':'password'\"> "
+      "Mostrar senha</label>";
   page += field("Nome na rede (.local)", "name", s.name);
   page += field("IP fixo (vazio usa DHCP)", "ip", s.ip);
   page += field("Roteador", "gateway", s.gateway);
