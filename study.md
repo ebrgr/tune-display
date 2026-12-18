@@ -116,20 +116,25 @@ a server address. Local images take priority, then the cloud image, then the clo
 - No database schema change without explicit approval.
 - Panel settings for cloud mode: server, profile, token, interval.
 
-### Proposed pull contract
+### Pull contract (implemented in ISSUE-389, awaiting acceptance)
 
-`GET /apis/tunetrail/v1/display?user=<profile>&since=<token>` returns `204` when
-unchanged, otherwise `token`, `playing`, `trackName`, `artistName`, `albumName`,
-`duration`, `startedAt`, `imageUrl` (64x64 WebP, same access rule). Poll every
-5 s. A later step may push the same JSON as Server-Sent Events. A WebSocket
-server is not worth it for one-way updates.
-
-This is a proposal: check the route TuneTrail actually ships before writing the
-client.
+- `GET /apis/tunetrail/v1/display?user=<profile>&since=<token>`: `204` when the
+  token is current, otherwise `token`, `playing`, `trackName`, `artistName`,
+  `albumName`, `duration` (seconds), `startedAt` (Unix), `imageUrl`. Empty fields
+  are omitted.
+- `imageUrl` is a relative path to the 64x64 WebP and names the image. `404` when
+  there is no cover (never an SVG placeholder).
+- Public profile: no key. Private: `Authorization: Token <key>`; every refusal is
+  the same `404`.
+- Both routes share 30 requests per 10 s per IP. Poll every 5 s.
+- Every new `playing_now`, even for the same track, changes the token: compare
+  `imageUrl` to avoid downloading the cover again.
+- A cover added in the middle of a track appears only at the next token change.
+- Server-Sent Events remain a later step.
 
 ### TuneTrail issues
 
-- ISSUE-389 (GitHub #36): the pull route. In progress on 18 December 2026.
+- ISSUE-389 (GitHub #36): the pull route. Implemented, awaiting acceptance.
 - ISSUE-390 (GitHub #37): TuneTrail pushes the cover to a local display,
   configured per profile (preferably in `conf.toml`). Not started. Do not enable
   it together with the Navidrome plugin.
