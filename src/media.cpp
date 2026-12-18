@@ -1,15 +1,11 @@
 #include "media.h"
 
-#include <JPEGDEC.h>
-#include <PNGdec.h>
 #include <webp/decode.h>
 #include <webp/demux.h>
 
-#include <new>
-
 #include "panel.h"
+#include "shrink.h"
 
-static constexpr int kMaxSide = 1000;  // largest source image accepted by URL
 static constexpr uint32_t kMinFrameMs = 20;
 static constexpr uint32_t kDefaultFrameMs = 100;  // for files that say 0
 
@@ -112,15 +108,7 @@ const char *mediaShow(const uint8_t *data, size_t size) {
   return nullptr;
 }
 
-// Area average of the centre square of a source image into 64x64, fed one pixel
-// at a time so that PNG and JPEG never need the whole picture in memory.
-struct Shrink {
-  uint32_t sum[kPanelSize * kPanelSize][3];
-  uint16_t count[kPanelSize * kPanelSize];
-  int left, top, side;
-};
-
-static void addPixel(Shrink &s, int x, int y, uint16_t rgb565) {
+void addPixel(Shrink &s, int x, int y, uint16_t rgb565) {
   x -= s.left;
   y -= s.top;
   if (x < 0 || y < 0 || x >= s.side || y >= s.side) return;
@@ -143,7 +131,7 @@ static void addPixel(Shrink &s, int x, int y, uint16_t rgb565) {
   }
 }
 
-static Shrink *newShrink(int width, int height) {
+Shrink *newShrink(int width, int height) {
   Shrink *s = static_cast<Shrink *>(ps_calloc(1, sizeof(Shrink)));
   if (!s) return nullptr;
   s->side = min(width, height);
@@ -152,7 +140,7 @@ static Shrink *newShrink(int width, int height) {
   return s;
 }
 
-static void showShrunk(const Shrink &s) {
+void showShrunk(const Shrink &s) {
   for (int at = 0; at < kPanelSize * kPanelSize; at++) {
     const uint32_t count = s.count[at] ? s.count[at] : 1;
     for (int c = 0; c < 3; c++) frameBuffer[at * 4 + c] = s.sum[at][c] / count;
@@ -160,106 +148,6 @@ static void showShrunk(const Shrink &s) {
   }
   mediaStop();
   panelShow(frameBuffer);
-}
-
-struct PngJob {
-  PNG *png;
-  Shrink *shrink;
-  uint16_t line[kMaxSide];
-};
-
-static int pngLine(PNGDRAW *draw) {
-  PngJob &job = *static_cast<PngJob *>(draw->pUser);
-  job.png->getLineAsRGB565(draw, job.line, PNG_RGB565_LITTLE_ENDIAN, 0);
-  for (int x = 0; x < draw->iWidth; x++) {
-    addPixel(*job.shrink, x, draw->y, job.line[x]);
-  }
-  return 1;  // keep decoding
-}
-
-static const char *showPng(const uint8_t *data, size_t size) {
-  // Both objects are large: keep them out of the stack and internal RAM.
-  void *memory = ps_malloc(sizeof(PNG));
-  PngJob *job = static_cast<PngJob *>(ps_calloc(1, sizeof(PngJob)));
-  const char *error = "out_of_memory";
-  if (memory && job) {
-    job->png = new (memory) PNG();
-    error = "decode_failed";
-    if (job->png->openRAM(const_cast<uint8_t *>(data), size, pngLine) ==
-        PNG_SUCCESS) {
-      const int width = job->png->getWidth();
-      const int height = job->png->getHeight();
-      if (width > kMaxSide || height > kMaxSide) {
-        error = "image_too_large";
-      } else if (!(job->shrink = newShrink(width, height))) {
-        error = "out_of_memory";
-      } else if (job->png->decode(job, 0) == PNG_SUCCESS) {
-        showShrunk(*job->shrink);
-        error = nullptr;
-      }
-    }
-  }
-  if (job) free(job->shrink);
-  free(job);
-  free(memory);
-  return error;
-}
-
-static int jpegBlock(JPEGDRAW *draw) {
-  Shrink &shrink = *static_cast<Shrink *>(draw->pUser);
-  for (int y = 0; y < draw->iHeight; y++) {
-    for (int x = 0; x < draw->iWidth; x++) {
-      addPixel(shrink, draw->x + x, draw->y + y,
-               draw->pPixels[y * draw->iWidth + x]);
-    }
-  }
-  return 1;
-}
-
-static const char *showJpeg(const uint8_t *data, size_t size) {
-  void *memory = ps_malloc(sizeof(JPEGDEC));
-  if (!memory) return "out_of_memory";
-  JPEGDEC *jpeg = new (memory) JPEGDEC();
-  const char *error = "decode_failed";
-  Shrink *shrink = nullptr;
-  if (jpeg->openRAM(const_cast<uint8_t *>(data), size, jpegBlock) == 1) {
-    const int width = jpeg->getWidth();
-    const int height = jpeg->getHeight();
-    int divisor = 1, option = 0;
-    // Progressive files only decode at one eighth; others use the largest
-    // reduction that still leaves at least the panel size.
-    if (jpeg->getJPEGType() == JPEG_MODE_PROGRESSIVE) {
-      divisor = 8;
-      option = JPEG_SCALE_EIGHTH;
-    } else {
-      for (const int step : {8, 4, 2}) {
-        if (min(width, height) / step >= kPanelSize) {
-          divisor = step;
-          option = step == 8   ? JPEG_SCALE_EIGHTH
-                   : step == 4 ? JPEG_SCALE_QUARTER
-                               : JPEG_SCALE_HALF;
-          break;
-        }
-      }
-    }
-    if (width / divisor > kMaxSide || height / divisor > kMaxSide ||
-        min(width, height) < divisor) {
-      error = "image_too_large";
-    } else if (!(shrink = newShrink(width / divisor, height / divisor))) {
-      error = "out_of_memory";
-    } else {
-      jpeg->setPixelType(RGB565_LITTLE_ENDIAN);
-      jpeg->setUserPointer(shrink);
-      if (jpeg->decode(0, 0, option) == 1) {
-        showShrunk(*shrink);
-        error = nullptr;
-      }
-    }
-    jpeg->close();
-  }
-  free(shrink);
-  free(memory);
-  return error;
 }
 
 // libwebp crops and scales while decoding.

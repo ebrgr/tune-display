@@ -17,6 +17,7 @@
 #include "web.h"
 
 static WebServer server(80);
+static bool inSetupMode = false;
 
 static uint8_t *upload = nullptr;  // incoming file, in PSRAM
 static size_t uploadSize = 0;
@@ -315,6 +316,7 @@ static void handleArtwork() {
 }
 
 bool apiBegin(bool setupMode, const String &networks) {
+  inSetupMode = setupMode;
   upload = static_cast<uint8_t *>(ps_malloc(MAX_IMAGE_BYTES));
   shown = static_cast<uint8_t *>(ps_malloc(MAX_IMAGE_BYTES));
   if (!upload || !shown) return false;
@@ -349,8 +351,9 @@ void apiLoop() {
   if (clearAfterMs && millis() - clearStartedAt >= clearAfterMs) clearImage();
   mediaLoop();
 
-  // The clock and idle images use the idle level.
-  const int target =
-      shownSize && !shownIdle ? settings().brightness : idleLevel();
+  // The clock and idle images use the idle level; the setup screen does not.
+  const int target = inSetupMode || (shownSize && !shownIdle)
+                         ? settings().brightness
+                         : idleLevel();
   if (target != panelBrightness()) panelSetBrightness(target);
 }
