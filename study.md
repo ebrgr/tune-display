@@ -130,12 +130,13 @@ a server address. Local images take priority, then the cloud image, then the clo
 - Every new `playing_now`, even for the same track, changes the token: compare
   `imageUrl` to avoid downloading the cover again.
 - A cover added in the middle of a track appears only at the next token change.
-- Server-Sent Events are ISSUE-392.
+- Server-Sent Events: `/display/events`, same access and JSON, `event: track`, a
+  ping every 25 s, closed every 5 minutes; 4 streams per IP, 16 in total.
 
 ### TuneTrail issues
 
 - ISSUE-389 (GitHub #36): the pull route. Published in 0.0.233.
-- ISSUE-392 (GitHub #39): Server-Sent Events for the same data. In progress.
+- ISSUE-392 (GitHub #39): Server-Sent Events (`/display/events`). Published in 0.0.234.
 - ISSUE-390 (GitHub #37): TuneTrail pushes the cover to a local display,
   configured per profile (preferably in `conf.toml`). Not started. Do not enable
   it together with the Navidrome plugin.

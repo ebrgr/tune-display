@@ -130,7 +130,7 @@ the password travels in clear text).
 On the settings page enter the server, the profile and, for a private profile,
 an API key. **Create a key just for the panel:** a TuneTrail key can also submit
 and delete listens, and the panel stores it unencrypted. Needs TuneTrail 0.0.233
-or newer; Server-Sent Events need the ISSUE-392 release, otherwise the panel
+or newer; Server-Sent Events need 0.0.234, otherwise the panel
 polls. A local image wins over the cloud cover, which wins over idle images.
 For HTTPS, run `scripts/make_ca_bundle.py` before building.
 
