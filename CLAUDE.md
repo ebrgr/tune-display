@@ -37,7 +37,7 @@ Not done:
 ./scripts/make_ca_bundle.py     # once: root certificates for HTTPS
 pio run                          # build
 pio run -t upload                # USB (external panel supply disconnected)
-curl -u admin -F firmware=@.pio/build/matrixportal_s3/firmware.bin http://tunedisplay.local/update
+curl --digest -u admin -F firmware=@.pio/build/matrixportal_s3/firmware.bin http://tunedisplay.local/update
 ```
 
 If USB upload fails: hold BOOT, tap RESET, release BOOT, then

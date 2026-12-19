@@ -207,11 +207,11 @@ static uint8_t clamped(WebServer &server, const char *name, int low, int high,
   return constrain(raw.toInt(), low, high);
 }
 
-// Accepts what people type: a bare host, or a trailing slash.
+// Trims what people type. The scheme is never guessed: a wrong guess would send
+// the key unencrypted.
 static String serverAddress(String raw) {
   raw.trim();
   while (raw.endsWith("/")) raw.remove(raw.length() - 1);
-  if (raw.length() && raw.indexOf("://") < 0) raw = "http://" + raw;
   return raw;
 }
 
@@ -242,6 +242,12 @@ static void saveSettings(WebServer &server) {
     sendMessage(server, 400, "A senha precisa ter pelo menos 6 caracteres.");
     return;
   }
+  const String address = serverAddress(server.arg("server"));
+  if (address.length() && !address.startsWith("http://") &&
+      !address.startsWith("https://")) {
+    sendMessage(server, 400, "O servidor precisa começar com http:// ou https://.");
+    return;
+  }
   const String ssid = server.arg("ssid");
   const String password = server.arg("password");
   // An empty password keeps the saved one only for the same network.
@@ -250,7 +256,6 @@ static void saveSettings(WebServer &server) {
     s.ssid = ssid;
   }
   // The same rule for the key: it must never reach a different server.
-  const String address = serverAddress(server.arg("server"));
   const String token = server.arg("token");
   if (token.length() || address != s.server || server.arg("notoken") == "1") {
     s.token = token;
@@ -335,7 +340,11 @@ void webRegister(WebServer &server, bool setupMode, const String &networks,
     if (authorized(server)) saveSettings(server);
   });
   server.on("/cloud/test", HTTP_POST, [&server] {
-    if (!authorized(server) || !sameOrigin(server)) return;
+    if (!authorized(server)) return;
+    if (!sameOrigin(server)) {
+      sendMessage(server, 403, "Pedido recusado: veio de outra página.");
+      return;
+    }
     cloudRetry();
     sendMessage(server, 200, "Testando. O resultado aparece na página em alguns segundos.", true);
   });

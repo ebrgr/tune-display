@@ -122,7 +122,8 @@ The settings page and firmware updates ask for a password (user `admin`),
 chosen the first time the page is opened: do that right after installing. The
 image API has no password. To recover a forgotten one, hold BOOT for 3 seconds,
 join `tunedisplay-setup` and set a new one. Browsers use Digest authentication;
-from a shell, add `-u admin` to the update command.
+from a shell, add `--digest -u admin` to the update command (without `--digest`
+the password travels in clear text).
 
 ## Cloud mode (TuneTrail)
 
