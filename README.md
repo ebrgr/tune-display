@@ -133,3 +133,7 @@ or newer; Server-Sent Events need 0.0.234, otherwise the panel
 polls. A local image wins over the cloud cover, which wins over idle images.
 For HTTPS, run `scripts/make_ca_bundle.py` before building.
 
+
+## License
+
+MIT, see `LICENSE`. The libraries it builds with keep their own licenses.

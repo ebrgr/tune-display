@@ -30,7 +30,6 @@ brightness, settings page, firmware update over HTTP. The Navidrome plugin
 Not done:
 - Test cloud mode over HTTPS.
 - Wi-Fi setup mode (`tunedisplay-setup`) is untested.
-- No license chosen.
 
 ## Build and flash
 
