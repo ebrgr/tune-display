@@ -5,6 +5,7 @@
 #include <WiFi.h>
 
 #include "api.h"
+#include "cloud.h"
 #include "panel.h"
 #include "screen.h"
 #include "settings.h"
@@ -68,7 +69,7 @@ static String scanNetworks() {
   return options;
 }
 
-static void startSetupMode() {
+static void startSetupMode(bool openAccess) {
   setupMode = true;
   WiFi.disconnect(true);
   WiFi.mode(WIFI_STA);
@@ -76,7 +77,7 @@ static void startSetupMode() {
   WiFi.mode(WIFI_AP);
   WiFi.softAP(kSetupNetwork);
   dns.start(53, "*", WiFi.softAPIP());
-  if (!apiBegin(true, networks)) halt("Not enough PSRAM for the image buffers");
+  if (!apiBegin(true, networks, openAccess)) halt("Not enough PSRAM for the image buffers");
   screenSetup();
 }
 
@@ -93,12 +94,14 @@ void setup() {
 
   const bool requested = settingsTakeSetupRequest();
   if (requested || !settings().ssid.length() || !connectWifi()) {
-    startSetupMode();
+    // Only the button proves presence: an outage must not open the page.
+    startSetupMode(requested);
     return;
   }
 
   screenStartClock();
-  if (!apiBegin(false, "")) halt("Not enough PSRAM for the image buffers");
+  if (!apiBegin(false, "", false)) halt("Not enough PSRAM for the image buffers");
+  cloudBegin();
   if (MDNS.begin(settings().name.c_str())) {
     MDNS.addService("http", "tcp", 80);
     MDNS.addService("tuneshine", "tcp", 80);  // found by Tuneshine clients

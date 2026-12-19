@@ -14,6 +14,10 @@ struct Settings {
   bool idleDim;            // dim the clock and idle images
   uint8_t idleBrightness;
   uint8_t expireMinutes;   // images without duration; 0 keeps them
+  bool cloud;              // ask a TuneTrail server what is playing
+  String server, profile, token;
+  uint8_t transport, interval;
+  String adminPassword;    // settings page; empty until chosen
 };
 
 Settings &settings();

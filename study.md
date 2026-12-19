@@ -142,6 +142,8 @@ a server address. Local images take priority, then the cloud image, then the clo
 
 ## 6. Open points
 
-- Cloud mode on the panel: HTTPS needs RAM alongside the DMA buffers; measure it.
+- Cloud mode is implemented in firmware 0.3.0, not yet run on hardware. HTTPS
+  needs internal RAM alongside the DMA buffers; measure it (`/state`, `memory`).
+- The owner later asked for a password on the settings page and firmware update.
 - Test the Wi-Fi setup mode.
 - Idle images (`idle`, `overridable`) and transitions are only partly covered.

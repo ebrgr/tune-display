@@ -7,7 +7,9 @@
 #include <WebServer.h>
 #include <WiFi.h>
 #include <webp/decode.h>
+#include <esp_heap_caps.h>
 
+#include "cloud.h"
 #include "config.h"
 #include "fetch.h"
 #include "media.h"
@@ -33,6 +35,14 @@ static String imageError;  // reported as lastImageError
 // Download requested by URL, done after the reply has been sent.
 static String pendingUrl;
 static uint32_t pendingTimeoutMs = 0;
+
+// The cover announced by the TuneTrail server, kept apart from the local image.
+static uint8_t *remote = nullptr;
+static size_t remoteSize = 0;
+static CloudTrack remoteTrack;
+
+enum class Source { kNone, kLocal, kRemote };
+static Source presented = Source::kNone;
 
 // Auto clear. With "duration" in the metadata the image goes after the track;
 // without it, after the configured time, unless it is an idle image.
@@ -88,14 +98,62 @@ static void storeMetadata(const String &raw) {
   storeMetadata(doc);
 }
 
+// A local active image wins, then the cloud cover, then a local idle image.
+static Source wanted() {
+  if (shownSize && !shownIdle) return Source::kLocal;
+  if (remoteSize) return Source::kRemote;
+  return shownSize ? Source::kLocal : Source::kNone;
+}
+
+// Draws the winning source when it changes, or again when redraw is set.
+static void present(bool redraw = false) {
+  const Source source = wanted();
+  if (source == presented && !redraw) return;
+  presented = source;
+  if (source == Source::kRemote) {
+    mediaShow(remote, remoteSize);
+  } else if (source == Source::kLocal) {
+    WebPBitstreamFeatures info;
+    if (WebPGetFeatures(shown, shownSize, &info) == VP8_STATUS_OK &&
+        info.width == kPanelSize && info.height == kPanelSize) {
+      mediaShow(shown, shownSize);
+    } else {
+      mediaShowScaled(shown, shownSize);
+    }
+  } else {
+    mediaStop();
+    panelClear();
+  }
+}
+
+static void dropRemote() {
+  remoteSize = 0;
+  remoteTrack = CloudTrack();
+  present();
+}
+
+static void takeCloud() {
+  bool changed = false;
+  if (cloudTake(remoteTrack, remote, remoteSize, changed)) {
+    present(changed && wanted() == Source::kRemote);
+  }
+  // In case the server stops answering before saying the track ended.
+  const time_t now = time(nullptr);
+  if (remoteSize && remoteTrack.duration && remoteTrack.startedAt &&
+      now > 1700000000 &&
+      now > (time_t)(remoteTrack.startedAt + remoteTrack.duration +
+                     CLOUD_GRACE_SECONDS)) {
+    dropRemote();
+  }
+}
+
 static void clearImage() {
-  mediaStop();
-  panelClear();
   shownSize = 0;
   shownIdle = false;
   metadata = "";
   imageError = "";
   clearAfterMs = 0;
+  present(true);
 }
 
 static void handleUploadChunk() {
@@ -144,6 +202,8 @@ static void handleImageUpload() {
   pendingUrl = "";
   imageError = "";
   storeMetadata(server.arg("metadata"));
+  presented = Source::kLocal;  // already on screen
+  present();
   sendStatus(200, "");
 }
 
@@ -206,10 +266,7 @@ static void fetchPending() {
         mediaStop();
         memcpy(shown, upload, size);
         error = mediaShow(shown, size);
-        if (error) {
-          shownSize = 0;
-          panelClear();
-        }
+        if (error) clearImage();
       }
     } else {
       error = mediaShowScaled(upload, size);
@@ -221,6 +278,8 @@ static void fetchPending() {
     return;
   }
   shownSize = size;
+  presented = Source::kLocal;  // already on screen
+  present();
 }
 
 // A body, if any, becomes the metadata of "no image".
@@ -244,14 +303,21 @@ static void handleState() {
   doc["name"] = settings().name;
   doc["firmwareVersion"] = FIRMWARE_VERSION;
   doc["hardwareId"] = WiFi.macAddress();
-  doc["mode"] = "api";
+  doc["mode"] = cloudEnabled() ? "cloud" : "api";
   doc["createdAt"] = "";
   doc["wifi"]["status"] = "connected";
+  doc["wifi"]["rssi"] = WiFi.RSSI();
+  // Diagnostic extension: TLS needs internal RAM.
+  doc["memory"]["freeInternal"] = heap_caps_get_free_size(MALLOC_CAP_INTERNAL);
+  doc["memory"]["largestInternalBlock"] =
+      heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL);
   doc["config"]["brightness"]["base"] = idleLevel();
   doc["config"]["brightness"]["active"] = settings().brightness;
   doc["config"]["brightness"]["idle"] = idleLevel();
   doc["config"]["animation"] = "none";
-  doc["imageSource"] = shownSize ? "local" : "system";
+  doc["imageSource"] = presented == Source::kLocal    ? "local"
+                       : presented == Source::kRemote ? "remote"
+                                                      : "system";
   if (metadata.length() || imageError.length()) {
     JsonDocument local;
     if (deserializeJson(local, metadata)) local.to<JsonObject>();
@@ -264,7 +330,13 @@ static void handleState() {
   } else {
     doc["localMetadata"] = nullptr;
   }
-  doc["remoteMetadata"] = nullptr;  // no cloud source yet
+  JsonDocument cloudMetadata;
+  if (remoteTrack.playing && !deserializeJson(cloudMetadata, remoteTrack.metadata)) {
+    cloudMetadata["lastImageError"] = nullptr;
+    doc["remoteMetadata"] = cloudMetadata;
+  } else {
+    doc["remoteMetadata"] = nullptr;
+  }
   String body;
   serializeJson(doc, body);
   server.send(200, "application/json", body);
@@ -298,18 +370,22 @@ static void handleBrightness() {
   sendStatus(200, "");
 }
 
+// The artwork on screen, or the stored local file when nothing is shown.
 static void handleArtwork() {
-  if (!shownSize) {
+  const bool cloud = presented == Source::kRemote;
+  const uint8_t *data = cloud ? remote : shown;
+  const size_t size = cloud ? remoteSize : shownSize;
+  if (!size) {
     sendStatus(404, "No artwork");
     return;
   }
-  const char *type = mediaType(shown, shownSize);
+  const char *type = mediaType(data, size);
   if (server.method() == HTTP_HEAD) {
-    server.setContentLength(shownSize);
+    server.setContentLength(size);
     server.send(200, type, "");
     return;
   }
-  server.send_P(200, type, reinterpret_cast<const char *>(shown), shownSize);
+  server.send_P(200, type, reinterpret_cast<const char *>(data), size);
 }
 
 // POST /image takes both multipart files and JSON. A handler registered with
@@ -332,11 +408,12 @@ class ImagePostHandler : public RequestHandler {
   }
 };
 
-bool apiBegin(bool setupMode, const String &networks) {
+bool apiBegin(bool setupMode, const String &networks, bool openAccess) {
   inSetupMode = setupMode;
   upload = static_cast<uint8_t *>(ps_malloc(MAX_IMAGE_BYTES));
   shown = static_cast<uint8_t *>(ps_malloc(MAX_IMAGE_BYTES));
-  if (!upload || !shown) return false;
+  remote = static_cast<uint8_t *>(ps_malloc(MAX_CLOUD_IMAGE_BYTES));
+  if (!upload || !shown || !remote) return false;
 
   static const char *kHeaders[] = {"Content-Type", "Origin"};
   server.collectHeaders(kHeaders, 2);
@@ -354,23 +431,25 @@ bool apiBegin(bool setupMode, const String &networks) {
   server.on("/artwork", HTTP_GET, handleArtwork);
   server.on("/artwork", HTTP_HEAD, handleArtwork);
   server.onNotFound([] { sendStatus(404, "Not found"); });
-  webRegister(server, setupMode, networks);
+  webRegister(server, setupMode, networks, openAccess);
   server.begin();
   return true;
 }
 
-bool apiHasImage() { return shownSize > 0; }
+bool apiHasImage() { return presented != Source::kNone; }
 
 void apiLoop() {
   server.handleClient();
   if (pendingUrl.length()) fetchPending();
   // Unsigned subtraction stays correct when millis() wraps around.
   if (clearAfterMs && millis() - clearStartedAt >= clearAfterMs) clearImage();
+  takeCloud();
   mediaLoop();
 
   // The clock and idle images use the idle level; the setup screen does not.
-  const int target = inSetupMode || (shownSize && !shownIdle)
-                         ? settings().brightness
-                         : idleLevel();
+  const bool active = presented == Source::kRemote ||
+                      (presented == Source::kLocal && !shownIdle);
+  const int target =
+      inSetupMode || active ? settings().brightness : idleLevel();
   if (target != panelBrightness()) panelSetBrightness(target);
 }

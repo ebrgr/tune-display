@@ -48,6 +48,13 @@ void settingsLoad() {
   current.idleDim = store.getBool("idledim", false);
   current.idleBrightness = store.getUChar("idlelevel", DEFAULT_IDLE_BRIGHTNESS);
   current.expireMinutes = store.getUChar("expire", DEFAULT_EXPIRE_MINUTES);
+  current.cloud = store.getBool("cloudon", false);
+  current.server = store.getString("cloudsrv", "");
+  current.profile = store.getString("cloudusr", "");
+  current.token = store.getString("cloudkey", "");
+  current.transport = store.getUChar("cloudmode", CLOUD_AUTO);
+  current.interval = store.getUChar("cloudsec", DEFAULT_CLOUD_INTERVAL);
+  current.adminPassword = store.getString("adminpw", "");
   store.end();
 }
 
@@ -71,6 +78,13 @@ void settingsSave() {
   store.putBool("idledim", current.idleDim);
   store.putUChar("idlelevel", current.idleBrightness);
   store.putUChar("expire", current.expireMinutes);
+  store.putBool("cloudon", current.cloud);
+  store.putString("cloudsrv", current.server);
+  store.putString("cloudusr", current.profile);
+  store.putString("cloudkey", current.token);
+  store.putUChar("cloudmode", current.transport);
+  store.putUChar("cloudsec", current.interval);
+  store.putString("adminpw", current.adminPassword);
   store.end();
 }
 

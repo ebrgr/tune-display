@@ -14,7 +14,11 @@ idle. Read `README.md` (use and API) and `study.md` (research and decisions).
   be tested over HTTP once the user says it is powered.
 - Do not call `DELETE /state` or `DELETE /wifi` on a real Tuneshine: they erase it.
 
-## State (firmware 0.2.1)
+## State (firmware 0.3.0)
+
+0.3.0 adds cloud mode (`src/cloud.cpp`), a page password and a new settings
+page. **It compiles but has not run on hardware.** To measure: `memory` in
+`/state` with SSE over HTTPS. Verified on hardware with 0.2.1:
 
 Working on hardware: boot icon, NTP clock, static and animated WebP, `imageUrl`
 (WebP, PNG, baseline and progressive JPEG), duration auto clear, idle
@@ -22,7 +26,7 @@ brightness, settings page, firmware update over HTTP. The Navidrome plugin
 `daviidpaark/tuneshine-navidrome` (Direct to Device) works with it.
 
 Not done:
-- Cloud mode (the panel polling TuneTrail); see `study.md`.
+- Test cloud mode and the password on the panel.
 - Wi-Fi setup mode (`tunedisplay-setup`) is untested.
 - No license chosen.
 
@@ -30,9 +34,10 @@ Not done:
 
 ```sh
 ./scripts/fetch_libwebp.sh      # once, and after the script changes
+./scripts/make_ca_bundle.py     # once: root certificates for HTTPS
 pio run                          # build
 pio run -t upload                # USB (external panel supply disconnected)
-curl -F firmware=@.pio/build/matrixportal_s3/firmware.bin http://tunedisplay.local/update
+curl -u admin -F firmware=@.pio/build/matrixportal_s3/firmware.bin http://tunedisplay.local/update
 ```
 
 If USB upload fails: hold BOOT, tap RESET, release BOOT, then

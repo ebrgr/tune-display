@@ -115,3 +115,21 @@ There is no authentication. Use it only on a trusted local network.
 ```sh
 ./scripts/send_test_image.py tunedisplay.local cover.webp 30   # clears after about 35 s
 ```
+
+## Password
+
+The settings page and firmware updates ask for a password (user `admin`),
+chosen the first time the page is opened: do that right after installing. The
+image API has no password. To recover a forgotten one, hold BOOT for 3 seconds,
+join `tunedisplay-setup` and set a new one. Browsers use Digest authentication;
+from a shell, add `-u admin` to the update command.
+
+## Cloud mode (TuneTrail)
+
+On the settings page enter the server, the profile and, for a private profile,
+an API key. **Create a key just for the panel:** a TuneTrail key can also submit
+and delete listens, and the panel stores it unencrypted. Needs TuneTrail 0.0.233
+or newer; Server-Sent Events need the ISSUE-392 release, otherwise the panel
+polls. A local image wins over the cloud cover, which wins over idle images.
+For HTTPS, run `scripts/make_ca_bundle.py` before building.
+
