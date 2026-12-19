@@ -143,7 +143,10 @@ a server address. Local images take priority, then the cloud image, then the clo
 
 ## 6. Open points
 
-- Cloud mode is implemented in firmware 0.3.0, not yet run on hardware. HTTPS
+- Cloud mode (firmware 0.3.0) works on the panel over `http://` with test
+  tracks. Navidrome playback through TuneTrail is not yet verified (the Navidrome
+  plugin, local, was what showed its covers). TuneTrail ends `playing_now` after the track
+  duration from its catalog. HTTPS is untested and
   needs internal RAM alongside the DMA buffers; measure it (`/state`, `memory`).
 - The owner later asked for a password on the settings page and firmware update.
 - Test the Wi-Fi setup mode.

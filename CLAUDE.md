@@ -17,8 +17,9 @@ idle. Read `README.md` (use and API) and `study.md` (research and decisions).
 ## State (firmware 0.3.0)
 
 0.3.0 adds cloud mode (`src/cloud.cpp`), a page password and a new settings
-page. **It compiles but has not run on hardware.** To measure: `memory` in
-`/state` with SSE over HTTPS. Verified on hardware with 0.2.1:
+page. On hardware (18 December 2026) the password page, the refusal without it and
+cloud mode over `http://` work, with about 105 KB of internal RAM free. HTTPS is
+still untested. Verified on hardware with 0.2.1:
 
 Working on hardware: boot icon, NTP clock, static and animated WebP, `imageUrl`
 (WebP, PNG, baseline and progressive JPEG), duration auto clear, idle
@@ -26,7 +27,7 @@ brightness, settings page, firmware update over HTTP. The Navidrome plugin
 `daviidpaark/tuneshine-navidrome` (Direct to Device) works with it.
 
 Not done:
-- Test cloud mode and the password on the panel.
+- Test cloud mode over HTTPS.
 - Wi-Fi setup mode (`tunedisplay-setup`) is untested.
 - No license chosen.
 
