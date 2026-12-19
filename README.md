@@ -63,7 +63,7 @@ three seconds while running starts this mode on purpose.
 `.pio/build/matrixportal_s3/firmware.bin` on the same page, or:
 
 ```sh
-curl -F firmware=@.pio/build/matrixportal_s3/firmware.bin http://<ip>/update
+curl --digest -u admin -F firmware=@.pio/build/matrixportal_s3/firmware.bin http://<ip>/update
 ```
 
 The page and firmware updates are protected by a password (see [Password](#password)).
