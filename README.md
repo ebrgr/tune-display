@@ -66,8 +66,7 @@ three seconds while running starts this mode on purpose.
 curl -F firmware=@.pio/build/matrixportal_s3/firmware.bin http://<ip>/update
 ```
 
-There is no password: anyone on the network can change the settings or install
-firmware. Requests made by other web sites are refused.
+The page and firmware updates are protected by a password (see [Password](#password)).
 
 ## Tuneshine compatibility
 

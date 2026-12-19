@@ -8,7 +8,8 @@ idle. Read `README.md` (use and API) and `study.md` (research and decisions).
 
 - Answer the user in Brazilian Portuguese. Code comments, commits and docs are
   in English.
-- Never push or publish without explicit permission. The repository is local only.
+- Never push or publish without explicit permission. The repository is public on
+  GitHub: no passwords, keys, network addresses or personal data in it.
 - Never read or commit `include/secrets.h`.
 - The user runs builds and uploads (`! <command>` in the prompt). The panel can
   be tested over HTTP once the user says it is powered.

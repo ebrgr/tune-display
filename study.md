@@ -64,7 +64,8 @@ The local API above, with these differences: 256 KB limit (upload and download),
 brightness capped at 50, requests from other web origins refused. Extension:
 metadata may carry `duration` in seconds, and the image is removed `duration` +
 5 s after it arrives. Images without a duration expire after 15 minutes
-(configurable, 0 = never). There is no admin password; this was the owner's choice.
+(configurable, 0 = never). The image API has no password; the settings
+page and firmware updates have one since 0.3.0.
 
 ### Animation size
 
@@ -112,7 +113,7 @@ a server address. Local images take priority, then the cloud image, then the clo
 
 - Public profile: no key. Private profile: the profile's existing API key. No new
   access setting in TuneTrail's `conf.toml`. Note that such a key can also submit
-  and delete listens, and this panel has no password: use a dedicated key.
+  and delete listens, and the panel stores it unencrypted: use a dedicated key.
 - No database schema change without explicit approval.
 - Panel settings for cloud mode: server, profile, token, interval.
 
